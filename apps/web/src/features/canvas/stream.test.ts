@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { InvocationDetail } from '@shunhua/contracts'
 import { excerpt } from './content'
 import type { TaggedCall } from './model'
-import { merge, project, visiblePulses } from './stream'
+import { collectSnapshot, merge, project, visiblePulses } from './stream'
 import { graph, matches, linkId, aliases, messages, visibleCalls } from './model'
 import { histogram } from './histogram'
 
@@ -35,6 +35,32 @@ const b: TaggedCall = {
 }
 const c: TaggedCall = { ...a, id: 'c', targetId: 'x', targetName: '研读', status: 'OK' }
 const update = (calls: TaggedCall[], snapshot = false) => ({ now: 200, calls, snapshot })
+
+it('重连替换未收齐的分页快照，完整交接后才接收实时更新', () => {
+  const collect = collectSnapshot()
+  expect(collect({ ...update([c], true), more: true, accessRevision: 1 })).toBeUndefined()
+  expect(collect({ ...update([a], true), more: true, accessRevision: 2 })).toBeUndefined()
+  expect(collect({ ...update([b]), more: true })).toBeUndefined()
+  expect(collect({ ...update([c]), now: 300 })).toEqual({
+    snapshot: true,
+    accessRevision: 2,
+    more: false,
+    calls: [a, b, c],
+    now: 300,
+  })
+  expect(collect(update([a]))).toEqual(update([a]))
+})
+
+it('拓扑按顺序追加同毫秒的帧，终态不重复，重订阅从完整时间索引开始', () => {
+  const first = { ...a, sequence: 3, frameTimes: [101, 101] }
+  const start = merge(undefined, update([first], true), 100, true)
+  const next = { ...first, sequence: 5, frameTimes: [101, 120] }
+  const live = merge(start, update([next]), 120, true)
+  const end = merge(live, update([{ ...next, status: 'OK', frameTimes: [] }]), 125, true)
+  expect(end.entries.get('a')?.frameTimes).toEqual([101, 101, 101, 120])
+  expect(start.entries.get('a')?.frameTimes).toEqual([101, 101])
+  expect(merge(end, update([first], true), 130, true).entries.get('a')).toEqual(first)
+})
 
 it('当前会话保留深层、并行与重复委托，按真实记录计数，隔离同期相同调用方和目标', () => {
   const tag = aliases('lab')

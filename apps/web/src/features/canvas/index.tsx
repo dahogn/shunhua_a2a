@@ -2,11 +2,11 @@ import { useT } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { catalogOptions } from '../registry'
 import '@xyflow/react/dist/style.css'
 import { Group, Panel, Separator, usePanelRef } from 'react-resizable-panels'
 import { PanelRightOpen } from 'lucide-react'
-import type { AgentSummary, Invocation, Space } from '@shunhua/contracts'
+import type { Invocation, Space } from '@shunhua/contracts'
 import { Button } from '@/components/ui/button'
 import { InteractionPanel, type Chat, type Mode } from './interaction-panel'
 import {
@@ -147,12 +147,7 @@ export default function Canvas({ space, viewer, focus }: Props) {
     return call && !call.parentInvocationId ? call.id + '/1' : undefined
   }
   const recent = useMemo(() => visiblePulses(pulses, entries), [pulses, entries])
-  const catalog = useQuery({
-    queryKey: ['catalog', viewer, space.id, ''],
-    queryFn: () => api<AgentSummary[]>('spaces/' + space.id + '/agents'),
-    staleTime: 60000,
-    gcTime: 0,
-  })
+  const catalog = useQuery(catalogOptions(viewer, space.id))
   const icons = useMemo(
     () =>
       new Map(

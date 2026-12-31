@@ -26,6 +26,11 @@ jobs:
       - run: pnpm build
       - run: pnpm docs:check
       - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Desktop observation and access regression
+        run: >-
+          pnpm test:e2e tests/e2e/replay-detail.spec.ts tests/e2e/access.spec.ts
+          tests/e2e/retention.spec.ts tests/e2e/playground-refresh.spec.ts --workers=1
       - run: npm ci --prefix lab
       - run: npm --prefix lab run check
       - run: npm --prefix lab test

@@ -275,7 +275,12 @@ export type CardSnapshot = {
   output: string[]
   streaming: boolean
 }
+export const detailQuery = z.strictObject({
+  after: z.optional(positive(2147483647)),
+  limit: z._default(positive(100), 100),
+})
 export type InvocationDetail = Invocation & {
+  moreEvents?: boolean
   snapshot?: CardSnapshot | null
   bodyState?: BodyState
   bodyExpiresAt?: string | null
@@ -319,6 +324,7 @@ export type ActivityCall = Pick<
 export type CanvasUpdate = {
   accessRevision?: number
   snapshot: boolean
+  more?: boolean
   calls: CanvasCall[]
   now: number
 }

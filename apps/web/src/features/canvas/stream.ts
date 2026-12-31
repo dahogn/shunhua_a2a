@@ -25,6 +25,20 @@ type Data = {
 }
 const empty: Data = { entries: new Map(), pulses: new Map(), now: 0 }
 
+// 新订阅和服务端重置都从第一页开始。收齐后再交接，避免回放定位到半幅图。
+export function collectSnapshot() {
+  let first: CanvasUpdate | undefined
+  return (page: CanvasUpdate) => {
+    if (page.snapshot) first = page.more ? page : undefined
+    else if (first) first.calls.push(...page.calls)
+    if (page.more) return
+    if (!first) return page
+    const complete = { ...first, more: false, now: page.now }
+    first = undefined
+    return complete
+  }
+}
+
 export function merge(
   old: Data | undefined,
   update: Omit<CanvasUpdate, 'calls'> & { calls: TaggedCall[] },
@@ -40,7 +54,14 @@ export function merge(
   }
   for (const row of update.calls) {
     const prior = entries.get(row.id)
-    entries.set(row.id, row)
+    // 帧时间从第 2 帧开始。增量只携带末尾新增的部分，终态更新可能没有新帧。
+    const times = prior?.frameTimes
+    entries.set(
+      row.id,
+      times && row.frameTimes
+        ? { ...row, frameTimes: row.frameTimes.length ? times.concat(row.frameTimes) : times }
+        : row,
+    )
     if (update.snapshot || !animate) continue
     const key = linkId(row)
     const list = pulses.get(key) ?? []
@@ -138,16 +159,21 @@ export function useStream(
       clearTimeout(retry)
       source?.close()
       source = new EventSource(path)
+      const collect = collectSnapshot()
       source.addEventListener('revoked', revoked)
       source.onmessage = (e) => {
         if (closed || e.target !== source) return
-        const update: CanvasUpdate = JSON.parse(e.data)
+        const page: CanvasUpdate = JSON.parse(e.data)
         // 断线期间可能漏掉撤权通知，重连快照也要核对权限版本。
-        if (update.snapshot) {
-          if (revision.current !== undefined && revision.current !== update.accessRevision)
+        if (page.snapshot) {
+          if (revision.current !== undefined && revision.current !== page.accessRevision) {
+            setData(undefined)
             resetAccess()
-          revision.current = update.accessRevision
+          }
+          revision.current = page.accessRevision
         }
+        const update = collect(page)
+        if (!update) return
         if (
           update.snapshot ||
           update.calls.some(
@@ -176,7 +202,10 @@ export function useStream(
             if (call.parentInvocationId && (call.sequence === 1 || call.status !== 'RUNNING'))
               changed.add(call.parentInvocationId)
           for (const id of changed)
-            void client.invalidateQueries({ queryKey: ['invocation', viewer, space, id] })
+            void client.invalidateQueries(
+              { queryKey: ['invocation', viewer, space, id] },
+              { cancelRefetch: false },
+            )
         }
       }
       source.onerror = () => {

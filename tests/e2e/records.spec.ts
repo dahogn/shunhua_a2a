@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import { register } from './signup.js'
 import { rejectedServer } from './card-source.js'
+import { canvas } from './gateway-fixture.js'
+import type { CanvasUpdate } from '../../packages/contracts/src/index.js'
 
-test('全量分页、筛选排序与抽屉保留历史页', async ({ page }) => {
+test('全量分页、筛选排序与抽屉保留历史页', async ({ page, baseURL }) => {
   test.setTimeout(90000)
   const name = '分页测试'
   const headers = { 'X-Shunhua': 'web' }
@@ -45,6 +47,23 @@ test('全量分页、筛选排序与抽屉保留历史页', async ({ page }) => 
   expect(second.items).toHaveLength(6)
   expect(new Set([...first.items, ...second.items].map((r) => r.id)).size).toBe(106)
   const oldest = second.items.at(-1)
+  const stream = await canvas(
+    page.request,
+    baseURL + '/api/' + base + '/canvas?from=' + oldest.startedAt,
+  )
+  try {
+    const next = async (): Promise<CanvasUpdate> => JSON.parse((await stream.next()).value!.data)
+    const head = await next()
+    expect(head).toMatchObject({ snapshot: true, more: true })
+    expect(head.calls).toHaveLength(100)
+    const tail = await next()
+    expect(tail).toMatchObject({ snapshot: false, more: false })
+    expect([...head.calls, ...tail.calls].map((call) => call.id)).toEqual(
+      [...first.items, ...second.items].reverse().map((call) => call.id),
+    )
+  } finally {
+    await stream.return()
+  }
   expect(await list({ q: '研读', status: 'ERROR', method: 'CancelTask' })).toMatchObject({
     total: 1,
     items: [oldest],

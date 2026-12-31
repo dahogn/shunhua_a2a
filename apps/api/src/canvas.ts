@@ -89,20 +89,39 @@ export async function activity(
     ${scope} ORDER BY i."startedAt", i.id`
 }
 
+const pageSize = 100
+
 export async function topology(
   db: Database,
   spaceId: string,
   ids: Set<string>,
   from: number,
   to: number | undefined,
-  seen: Set<string>,
+  seen: Map<string, number>,
   viewer: string,
   { unobserved, redacted }: { unobserved: string[]; redacted: string[] },
+  after?: Pick<CanvasCall, 'startedAt' | 'id'>,
 ): Promise<CanvasUpdate> {
   const snapshot = !ids.size
-  if (snapshot) seen.clear()
+  if (snapshot && !after) seen.clear()
+  const cursor = after
+    ? Prisma.sql`AND (i."startedAt", i.id) > (${new Date(after.startedAt)}, ${after.id})`
+    : Prisma.empty
+  // 普通单次响应只用 responseAt。流式响应从已发送的帧索引末端续读。
+  const changes = snapshot
+    ? Prisma.empty
+    : Prisma.sql`JOIN (VALUES ${Prisma.join(
+        [...ids].map((id) => Prisma.sql`(${id}, ${seen.get(id) ?? 1}::int)`),
+      )}) changed(id, seq) ON changed.id=i.id`
   // 仅使用 Tasks 核实的关联，正文清理不改变时间索引和任务归属。
   const calls = await db.$queryRaw<CanvasCall[]>`
+    WITH batch AS MATERIALIZED (
+      SELECT i.*, ${snapshot ? Prisma.sql`1` : Prisma.sql`changed.seq`} AS "frameAfter"
+      FROM "Invocation" i ${changes}
+      WHERE ${startedIn(spaceId, from, to)} ${allowed(unobserved)} ${cursor}
+      ORDER BY i."startedAt", i.id
+      ${snapshot ? Prisma.sql`LIMIT ${pageSize + 1}` : Prisma.empty}
+    )
     SELECT i.id, i.caller, i."callerName", i."targetId", i."targetName", i.method, i."startedAt", i.status,
       parent.id AS "parentInvocationId",
       ${ownConversation(viewer, redacted)} AS "conversationId", ${clientOnly} AS "clientOnly",
@@ -111,28 +130,27 @@ export async function topology(
         WHEN last.sequence>1 THEN last."occurredAt" ELSE i."finishedAt" END AS "responseAt",
       CASE WHEN last.sequence>2 OR (last.sequence>1 AND i.status='DISCONNECTED') THEN
         ARRAY(SELECT (EXTRACT(EPOCH FROM e."occurredAt")*1000)::double precision
-          FROM "InvocationEvent" e WHERE e."invocationId"=i.id AND e.sequence>1
+          FROM "InvocationEvent" e WHERE e."invocationId"=i.id AND e.sequence>i."frameAfter"
           ORDER BY e.sequence)
       END AS "frameTimes",
       CASE WHEN true ${allowed(redacted)} THEN i."contextId" END AS "contextId",
       CASE WHEN true ${allowed(redacted)} THEN i."taskId" END AS "taskId"
-    FROM "Invocation" i
+    FROM batch i
     ${root}
     LEFT JOIN "Invocation" parent ON parent.id=i."parentInvocationId" AND parent."spaceId"=i."spaceId"
       ${allowed(unobserved, Prisma.sql`parent."targetId"`)}
     LEFT JOIN LATERAL (
       SELECT sequence,"occurredAt" FROM "InvocationEvent" WHERE "invocationId"=i.id ORDER BY sequence DESC LIMIT 1
     ) last ON true
-    WHERE ${startedIn(spaceId, from, to)}
-      ${allowed(unobserved)}
-      ${snapshot ? Prisma.empty : Prisma.sql`AND i.id IN (${Prisma.join([...ids])})`}
     ORDER BY i."startedAt", i.id`
+  const more = snapshot && calls.length > pageSize
+  if (more) calls.pop()
   for (const call of calls) {
-    seen.add(call.id)
+    seen.set(call.id, call.frameTimes ? call.sequence : 1)
     for (const key of ['contextId', 'taskId'] as const) {
       const id = call[key]
       if (id && maskText(id) !== id) call[key] = null
     }
   }
-  return { snapshot, now: Date.now(), calls }
+  return { snapshot: snapshot && !after, more, now: Date.now(), calls }
 }

@@ -1,25 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { CancelTaskRequest, parseSseStream, SendMessageRequest } from '@a2a-js/sdk'
+import { CancelTaskRequest, SendMessageRequest } from '@a2a-js/sdk'
 import { TaskNotFoundError } from '@a2a-js/sdk/errors'
-import { expect, test, type APIRequestContext } from '@playwright/test'
-import { gatewaySpace, sdkClient } from './gateway-fixture.js'
+import { expect, test } from '@playwright/test'
+import { canvas, gatewaySpace, sdkClient } from './gateway-fixture.js'
 import { protocolAgent } from './protocol-agent.js'
 import { signupWithRetry } from './signup.js'
 
 const headers = { 'X-Shunhua': 'web' }
 const deny = { caller: '*', discover: false, invoke: false, observe: false, readBody: false }
-
-async function canvas(viewer: APIRequestContext, url: string) {
-  const { cookies } = await viewer.storageState()
-  const cookie = cookies.map((c) => c.name + '=' + c.value).join('; ')
-  const response = await fetch(url, {
-    headers: { cookie },
-    redirect: 'error',
-    signal: AbortSignal.timeout(15000),
-  })
-  expect(response.status).toBe(200)
-  return parseSseStream(response)
-}
 
 test('服务级授权逐次生效，缓存卡片、观测与管理权限均不能代替任务归属', async ({
   request,
@@ -125,6 +113,11 @@ test('服务级授权逐次生效，缓存卡片、观测与管理权限均不�
       ...record,
       bodyState: 'restricted',
       events: [],
+    })
+    expect(await read(detail + '?after=1&limit=1')).toMatchObject({
+      bodyState: 'restricted',
+      events: [],
+      moreEvents: false,
     })
     const related = records + '?relatedTo=' + record.id
     const trace = records + '?traceId=' + items[0].traceId

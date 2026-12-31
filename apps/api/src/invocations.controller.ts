@@ -8,7 +8,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common'
-import { invocationQuery, type PlatformUser } from '@shunhua/contracts'
+import { detailQuery, invocationQuery, type PlatformUser } from '@shunhua/contracts'
 import { accessFor } from './access.js'
 import { Auth, Viewer } from './auth.js'
 import { Database } from './database.js'
@@ -116,7 +116,15 @@ export class InvocationsController {
   }
 
   @Get(':id')
-  detail(@Viewer() user: PlatformUser, @Param('spaceId') spaceId: string, @Param('id') id: string) {
+  detail(
+    @Viewer() user: PlatformUser,
+    @Param('spaceId') spaceId: string,
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    const input = detailQuery.safeParse(query)
+    if (!input.success) throw new BadRequestException('查询条件无效')
+    const { after, limit } = input.data
     return this.db.$transaction(
       async (tx) => {
         await roleOf(tx, spaceId, user.id)
@@ -148,8 +156,9 @@ export class InvocationsController {
         const events =
           currentState() === 'available'
             ? await tx.invocationEvent.findMany({
-                where: { invocationId: id, invocation: readable() },
+                where: { invocationId: id, invocation: readable(), sequence: { gt: after } },
                 orderBy: { sequence: 'asc' },
+                take: limit + 1,
                 omit: { invocationId: true },
               })
             : []
@@ -159,10 +168,11 @@ export class InvocationsController {
           snapshot,
           childInvocations,
           bodyState: state,
+          moreEvents: state === 'available' && events.length > limit,
           events:
             state !== 'available'
               ? []
-              : events.map((e) => ({ ...e, payload: maskPayload(e.payload) })),
+              : events.slice(0, limit).map((e) => ({ ...e, payload: maskPayload(e.payload) })),
         }
       },
       { isolationLevel: 'RepeatableRead' },

@@ -21,7 +21,8 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { api, client } from '@/lib/api'
+import { client } from '@/lib/api'
+import { loadDetail } from './load-detail'
 import type { InvocationFocus } from '../playground/locator'
 import { diagnosis } from './diagnosis'
 import { time, outcome } from './format'
@@ -265,7 +266,12 @@ type Props = {
 export function useInvocation({ spaceId, viewer, id }: Pick<Props, 'spaceId' | 'viewer' | 'id'>) {
   const query = useQuery({
     queryKey: ['invocation', viewer, spaceId, id],
-    queryFn: () => api<InvocationDetail>('spaces/' + spaceId + '/invocations/' + id),
+    queryFn: ({ queryKey, signal }) =>
+      loadDetail(
+        'spaces/' + spaceId + '/invocations/' + id,
+        client.getQueryData<InvocationDetail>(queryKey),
+        signal,
+      ),
     refetchInterval: ({ state: { data } }) =>
       data?.status === 'RUNNING' || data?.childInvocations?.some((c) => c.status === 'RUNNING')
         ? 3000
@@ -275,13 +281,17 @@ export function useInvocation({ spaceId, viewer, id }: Pick<Props, 'spaceId' | '
   const expired = useExpiry(query.data?.bodyExpiresAt)
   useLayoutEffect(() => {
     if (!expired || query.data?.bodyState !== 'available') return
-    client.setQueryData<InvocationDetail>(['invocation', viewer, spaceId, id], (row) =>
+    const cached = client.getQueryCache().find<InvocationDetail>({
+      queryKey: ['invocation', viewer, spaceId, id],
+    })
+    if (!cached) return
+    const row = cached.state.data
+    if (
       row?.bodyState === 'available' &&
       row.bodyExpiresAt &&
       Date.parse(row.bodyExpiresAt) <= Date.now()
-        ? { ...row, bodyState: 'expired', events: [] }
-        : row,
     )
+      cached.setState({ data: { ...row, bodyState: 'expired', events: [] } })
   }, [expired, query.data, viewer, spaceId, id])
   if (expired && query.data?.bodyState === 'available')
     return { ...query, data: { ...query.data, bodyState: 'expired' as const, events: [] } }

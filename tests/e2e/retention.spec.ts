@@ -130,6 +130,7 @@ test('按空间限制正文和会话标题的留存，实时收件和已知任�
       const personal = await get(history)
       const absent = { bodyState, status: 'OK', events: [] }
       expect(detail).toMatchObject(absent)
+      expect(await get(record + '?after=1')).toMatchObject({ ...absent, moreEvents: false })
       expect(personal.invocations).toMatchObject([absent])
       const conversations = await get(list)
       expect(conversations.items).toContainEqual(

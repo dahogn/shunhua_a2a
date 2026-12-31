@@ -5,9 +5,8 @@ import * as Popover from '@radix-ui/react-popover'
 import { Command } from 'cmdk'
 import { useQuery } from '@tanstack/react-query'
 import { Bot, Check, ChevronDown, Search } from 'lucide-react'
-import type { AgentSummary } from '@shunhua/contracts'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { catalogOptions } from '../registry'
 import { HealthLabel } from '../service-status'
 
 type Props = {
@@ -23,11 +22,9 @@ export function AgentPicker({ space, viewer, target, name, disabled, select }: P
   const t = useT()
   const [open, setOpen] = useState(false)
   const agents = useQuery({
-    queryKey: ['catalog', viewer, space, ''],
-    queryFn: () => api<AgentSummary[]>('spaces/' + space + '/agents'),
+    ...catalogOptions(viewer, space),
     enabled: open,
     refetchInterval: open ? 15000 : false,
-    gcTime: 0,
   })
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>

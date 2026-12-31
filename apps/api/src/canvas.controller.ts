@@ -11,7 +11,7 @@ import {
   UseGuards,
   Logger,
 } from '@nestjs/common'
-import { canvasQuery, type PlatformUser } from '@shunhua/contracts'
+import { canvasQuery, type CanvasCall, type PlatformUser } from '@shunhua/contracts'
 import type { Response } from 'express'
 import postgres from 'postgres'
 import { accessFor } from './access.js'
@@ -107,7 +107,7 @@ export class CanvasController {
       { isolationLevel: 'RepeatableRead' },
     )
     const { from, to } = timeRange(query)
-    const seen = new Set<string>()
+    const seen = new Map<string, number>()
     if (res.destroyed) return
     res.set({
       'Content-Type': 'text/event-stream',
@@ -122,13 +122,16 @@ export class CanvasController {
       if (busy || res.destroyed || res.writableEnded) return
       busy = true
       try {
+        let after: CanvasCall | undefined
         do {
-          const batch = reset ? new Set<string>() : pending
-          const dirty = reset || pending.size > 0
-          pending = new Set()
+          // 分页期间积累通知，在最后一页后补齐已读行的变化和迟提交的调用。
+          if (reset) after = undefined
+          const batch = reset || after ? new Set<string>() : pending
+          const dirty = reset || after || pending.size > 0
+          if (!after) pending = new Set()
           reset = false
           const update = dirty
-            ? await topology(this.db, spaceId, batch, from, to, seen, user.id, access)
+            ? await topology(this.db, spaceId, batch, from, to, seen, user.id, access, after)
             : undefined
           // 发送前核对登录会话及同一版本的权限，变权时让客户端清空旧快照、重新订阅。
           const member = await this.db.spaceMember.findFirst({
@@ -149,12 +152,13 @@ export class CanvasController {
             return
           }
           // 被过滤的增量对客户端保持静默，避免从事件频率推断其他调用。
-          if (update && !update.snapshot && !update.calls.length) continue
+          if (update && batch.size && !update.calls.length) continue
+          after = update?.more ? update.calls.at(-1) : undefined
           const packet = update?.snapshot ? { ...update, accessRevision } : update
           if (!res.write(packet ? 'data: ' + JSON.stringify(packet) + '\n\n' : ': heartbeat\n\n')) {
             await once(res, 'drain', { signal: AbortSignal.timeout(5000) })
           }
-        } while (reset || pending.size)
+        } while (reset || after || pending.size)
       } catch {
         Logger.warn('画布读取失败，关闭订阅等待重连')
         res.end()

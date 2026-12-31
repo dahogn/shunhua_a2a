@@ -52,7 +52,7 @@ function Lookup({
     mutationFn: async () => {
       const space = path.split('/agents/')[0]
       const { events, ...call } = await api<InvocationDetail>(
-        space + '/invocations/' + encodeURIComponent(id),
+        space + '/invocations/' + encodeURIComponent(id) + '?limit=1',
       )
       if (
         call.id !== id ||

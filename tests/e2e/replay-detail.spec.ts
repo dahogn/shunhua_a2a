@@ -4,6 +4,90 @@ import type { InvocationDetail, InvocationPage } from '../../packages/contracts/
 import { gatewaySpace, sdkClient } from './gateway-fixture.js'
 import { protocolAgent } from './protocol-agent.js'
 
+test('桌面目录复用查询，拓扑按帧续读长流并完整回放', async ({ page, baseURL }) => {
+  test.skip(!!process.env.WEB_URL, '需要放行本地 SDK 服务')
+  test.setTimeout(60000)
+  const { base, space, post, issue, dispose } = await gatewaySpace(page.request, '增量观测')
+  const gate = Promise.withResolvers<void>()
+  const streamChunks = Array.from({ length: 102 }, (_, i) => '片' + i + '/')
+  const { rpc, token, server } = await protocolAgent(5242, () => gate.promise, { streamChunks })
+  try {
+    const { id } = await post(base + '/registry', {
+      cardUrl: new URL('/.well-known/agent-card.json', rpc).href,
+      upstream: { mode: 'bearer', token, url: rpc },
+    })
+    const client = await sdkClient(
+      baseURL + '/spaces/' + space + '/agents/' + id + '/',
+      await issue(),
+    )
+    let catalogs = 0
+    const cursors: (string | null)[] = []
+    page.on('request', (request) => {
+      const url = new URL(request.url())
+      if (url.pathname === base + '/agents') catalogs++
+      if (url.pathname.startsWith(base + '/invocations/'))
+        cursors.push(url.searchParams.get('after'))
+    })
+    await page.setViewportSize({ width: 1600, height: 1000 })
+    await page.goto('/workspace')
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await click('智能体')
+    await expect(page.getByRole('article')).toContainText('协议对照')
+    expect(catalogs).toBe(0)
+    const catalog = page.waitForResponse((r) => new URL(r.url()).pathname === base + '/agents')
+    await click('调用拓扑')
+    await (await catalog).finished()
+    for (let i = 0; i < 2; i++) {
+      await click('选择智能体')
+      await expect(page.getByRole('option', { name: /协议对照/ })).toBeVisible()
+      await page.keyboard.press('Escape')
+    }
+    expect(catalogs).toBe(1)
+    await page.getByRole('tab', { name: '通信记录' }).click()
+    const input = SendMessageRequest.fromJSON({
+      message: { messageId: 'stream', role: 'ROLE_USER', parts: [{ text: '长流请求' }] },
+    })
+    const stream = client.sendMessageStream(input)
+    const first = await stream.next()
+    expect(first.value?.payload?.$case).toBe('task')
+    const panel = page.getByRole('complementary', { name: '通信记录' })
+    await expect(panel).toContainText('长流请求')
+    await expect(panel.locator('article')).toHaveCount(2)
+    await expect(panel.locator('[aria-busy=true]')).toHaveCount(0)
+    gate.resolve()
+    for await (const event of stream) expect(event.payload).toBeTruthy()
+    await expect(panel).toContainText(streamChunks.join(''), { timeout: 10000 })
+    expect(cursors.filter((after) => after === null)).toHaveLength(1)
+    expect(cursors).toContain('2')
+    await panel.getByRole('button', { name: '详情', exact: true }).last().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('tab', { name: '协议视图' }).click()
+    await expect(dialog.getByRole('button', { name: /回放至第/ })).toHaveCount(105)
+    await click('回放至第 105 帧')
+    await expect(page.getByRole('group', { name: '历史回放' })).toContainText('105 / 105')
+    const active = panel.locator('article[aria-current=step]')
+    await expect(active).toContainText(streamChunks.join(''))
+    await active.getByRole('button', { name: '展开全文' }).click()
+    await expect(active.getByRole('button', { name: '收起正文' })).toBeVisible()
+    await expect(active).toBeInViewport()
+    await page.screenshot({
+      path: test.info().outputPath('incremental.png'),
+      animations: 'disabled',
+    })
+    // 从记录重新打开已结束的长流，验证冷读也会自动翻页。
+    cursors.length = 0
+    await click('调用记录')
+    await page.locator('tbody').getByText('SendStreamingMessage', { exact: true }).click()
+    await expect(dialog.getByRole('button', { name: /回放至第/ })).toHaveCount(105)
+    expect(cursors).toEqual([null, '100'])
+  } finally {
+    gate.resolve()
+    server.close()
+    server.closeAllConnections()
+    await dispose()
+  }
+})
+
 test('从协议帧回放流式产物，返回实时后按相同时间范围逐条核对调用', async ({ page, baseURL }) => {
   test.skip(!!process.env.WEB_URL, '需要放行本地 SDK 服务')
   test.setTimeout(60000)
@@ -39,6 +123,17 @@ test('从协议帧回放流式产物，返回实时后按相同时间范围逐�
       await request.get(base + '/invocations/' + items[0].id)
     ).json()
     expect(stream.events).toHaveLength(5)
+    const detail = base + '/invocations/' + stream.id
+    expect(await (await request.get(detail + '?limit=1')).json()).toMatchObject({
+      moreEvents: true,
+      events: stream.events.slice(0, 1),
+    })
+    expect(await (await request.get(detail + '?after=2&limit=3')).json()).toMatchObject({
+      moreEvents: false,
+      events: stream.events.slice(2),
+    })
+    expect((await request.get(detail + '?after=-1')).status()).toBe(400)
+    expect((await request.get(detail + '?limit=101')).status()).toBe(400)
     await page.setViewportSize({ width: 1600, height: 1280 })
     await page.goto('/workspace')
     const click = (name: string) => page.getByRole('button', { name, exact: true }).click()

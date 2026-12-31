@@ -7,7 +7,7 @@ import { incompatibleInterfaces, isPlatformMessage, keyStatuses } from '@shunhua
 import type { AgentSummary, Invocation, ManagedAgent, Space } from '@shunhua/contracts'
 import { ActionDialog } from '@/components/action-dialog'
 import { Button } from '@/components/ui/button'
-import { api, pollSnapshot, RefreshDelayed } from '@/lib/api'
+import { api, RefreshDelayed } from '@/lib/api'
 import { RefreshStatus } from './refresh-status'
 import { Tile } from './agent-tile'
 import { RoleForms, type CreationMode } from './agent-roles'
@@ -15,7 +15,7 @@ import { CatalogFilters, initialFilter, type CatalogFilter } from './catalog-fil
 import { Address } from './access-fields'
 import { CardInfo } from './card-info'
 import { ChangePreview } from './changes'
-import { useRegistry } from './registry'
+import { catalogOptions, useRegistry } from './registry'
 import { Loading } from '@/components/ui/skeleton'
 import { AgentCards, agentGrid } from './page-loading'
 import { ConfigureForms } from './form-settings'
@@ -538,17 +538,21 @@ export function Agents({
     return () => clearTimeout(timer)
   }, [input])
   const path = 'spaces/' + space.id + '/agents'
-  const query = useQuery<AgentSummary[]>({
-    queryKey: ['catalog', viewer, space.id, q],
-    queryFn: pollSnapshot(() => api<AgentSummary[]>(path + '?q=' + encodeURIComponent(q))),
+  // 管理员的注册表已包含全部服务。搜索仍由目录匹配技能 ID 和描述。
+  const registryOnly = admin && !q
+  const directory = useQuery({
+    ...catalogOptions(viewer, space.id, q),
+    enabled: !registryOnly,
     // 搜索返回前保留当前列表，避免仍匹配的服务卸载并丢失试用中的对话草稿。
     placeholderData: (previous, query) =>
       query?.queryKey[1] === viewer && query.queryKey[2] === space.id && !query.state.error
         ? previous
-        : undefined,
+        : admin
+          ? management.data?.filter((agent) => agent.gatewayCardUrl)
+          : undefined,
     refetchInterval: 15000,
-    gcTime: 0,
   })
+  const query = registryOnly ? management : directory
   const byId = new Map<string, AgentSummary | ManagedAgent>()
   const created = createdId
     ? management.data?.find(
@@ -560,7 +564,8 @@ export function Agents({
       )
     : undefined
   if (created) byId.set(created.id, created)
-  for (const agent of query.data ?? []) byId.set(agent.id, agent)
+  for (const agent of query.data ?? [])
+    if (!registryOnly || agent.gatewayCardUrl) byId.set(agent.id, agent)
   // 服务沿用目录搜索。仅管理者可见的条目也能按名称、描述和标签查找。
   for (const agent of management.data ?? []) {
     if (
