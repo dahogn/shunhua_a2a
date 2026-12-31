@@ -1,0 +1,51 @@
+[aria-busy='true'] .sh-skeleton {
+  background-color: color-mix(in oklab, var(--foreground) 9%, var(--background));
+}
+
+.dark [aria-busy='true'] .sh-skeleton {
+  background-color: color-mix(in oklab, var(--foreground) 14%, var(--background));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [aria-busy='true'] .sh-skeleton {
+    background-image: linear-gradient(
+      105deg,
+      transparent 36%,
+      color-mix(in oklab, var(--background) 75%, transparent) 50%,
+      transparent 64%
+    );
+    background-size: 160vw 100%;
+    background-repeat: no-repeat;
+    background-position: -130vw 0;
+    background-attachment: fixed;
+    animation: sh-sweep 1.6s linear -0.6s 3;
+  }
+
+  .sh-enter {
+    animation: sh-enter 180ms ease-out;
+  }
+}
+
+@keyframes sh-sweep {
+  from {
+    background-position: -130vw 0;
+  }
+  to {
+    background-position: 70vw 0;
+  }
+}
+
+@keyframes sh-enter {
+  from {
+    opacity: 0.45;
+  }
+}
+
+@media (forced-colors: active) {
+  [aria-busy='true'] .sh-skeleton,
+  .dark [aria-busy='true'] .sh-skeleton {
+    forced-color-adjust: none;
+    background: GrayText;
+    animation: none;
+  }
+}

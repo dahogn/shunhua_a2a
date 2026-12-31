@@ -1,0 +1,147 @@
+.hive-avatar {
+  background: oklch(0.65 0.16 var(--hue) / 0.11);
+  color: oklch(0.5 0.16 var(--hue));
+}
+.dark .hive-avatar {
+  color: oklch(0.8 0.135 var(--hue));
+}
+.hive-node {
+  --glow: var(--color-blue-500);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+  transition: opacity 170ms ease-out;
+}
+.hive-node[data-active='响应'] {
+  --glow: var(--color-teal-500);
+}
+.hive-node[data-active='异常'] {
+  --glow: var(--destructive);
+}
+.hive-node.is-dragging {
+  cursor: grabbing;
+}
+.hive-shell {
+  filter: drop-shadow(0 3px 5px rgb(27 46 86 / 0.1));
+  transition: filter 180ms ease-out;
+}
+.hive-cell {
+  fill: var(--card);
+  stroke: color-mix(in srgb, var(--muted-foreground) 24%, var(--card));
+  stroke-width: 1.4;
+  transition: stroke 160ms ease-out;
+}
+.hive-halo {
+  fill: none;
+  stroke: var(--glow);
+  stroke-width: 9;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.hive-node:is([data-active], [data-running], :hover) .hive-cell {
+  stroke: var(--glow);
+  stroke-width: 2;
+}
+.hive-node:is([data-active], [data-running], :hover) .hive-halo {
+  opacity: 0.12;
+}
+.hive-node.is-dragging .hive-shell {
+  filter: drop-shadow(0 6px 10px rgb(27 46 86 / 0.2));
+}
+.hive-name {
+  background: color-mix(in srgb, var(--background) 94%, transparent);
+  color: var(--foreground);
+}
+.hive-node[data-active] .hive-name {
+  color: color-mix(in srgb, var(--glow) 70%, var(--foreground));
+  font-weight: 600;
+}
+.hive-stage .react-flow__node-participant:focus-visible .hive-cell {
+  stroke: var(--ring);
+  stroke-width: 4;
+}
+.hive-stage .react-flow__node-participant {
+  pointer-events: none !important;
+}
+.hive-stage .react-flow__edgelabel-renderer {
+  z-index: 3;
+}
+.hive-stage .react-flow__nodes {
+  z-index: 4;
+}
+.hive-stage .react-flow__node-participant .hive-node > :is(div, .hive-name) {
+  pointer-events: auto;
+}
+.hive-stage .react-flow__edge-path {
+  transition:
+    stroke 150ms ease-out,
+    stroke-width 150ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hive-node {
+    animation: hive-enter 270ms cubic-bezier(0.2, 0.7, 0.22, 1);
+  }
+  .hive-stage .react-flow__edge-path {
+    animation: hive-connect 340ms ease-out;
+  }
+  .hive-arrow {
+    animation: hive-arrow 300ms ease-out;
+  }
+}
+@keyframes hive-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.88);
+  }
+}
+@keyframes hive-connect {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hive-arrow {
+  0%,
+  60% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hive-packet {
+    animation: hive-packet 760ms ease-in-out;
+  }
+  .hive-burst {
+    stroke-width: 3;
+    animation: hive-burst 680ms ease-out;
+  }
+}
+@keyframes hive-burst {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.7;
+  }
+}
+@keyframes hive-packet {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  14%,
+  86% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}

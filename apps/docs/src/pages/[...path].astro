@@ -1,0 +1,91 @@
+---
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { edition } from '../../sidebars.js'
+import { render } from '../render.js'
+import Header from '../Header.astro'
+import Sidebar from '../Sidebar.astro'
+import Outline from '../Outline.astro'
+import Gateway from '../Gateway.astro'
+import ArrowRight from '@lucide/astro/icons/arrow-right'
+import ArrowLeft from '@lucide/astro/icons/arrow-left'
+import '../style.css'
+import '../article.css'
+
+export function getStaticPaths() {
+  return [false, true].flatMap((english) => {
+    const site = edition(english)
+    return site.pages.map((page, n) => ({
+      params: { path: page.url.slice('/docs/'.length, -1) || undefined },
+      props: { site, page, n },
+    }))
+  })
+}
+
+const { site, page, n } = Astro.props
+const { root, english, lang, name, sidebar, pages } = site
+const { id, url, goal, parents } = page
+const home = id === 'index'
+const source = resolve(site.source)
+const text = await readFile(resolve(source, id + '.md'), 'utf8')
+const { title, html, headings } = await render({ text, source, root, id, english })
+const alt = (english ? '/docs/' : '/docs/en/') + url.slice(root.length)
+const prev = pages[n - 1]
+const next = pages[n + 1]
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · {name}</title>
+    <meta name="description" content={goal} />
+    <link rel="icon" href="/docs/mark.svg" type="image/svg+xml" />
+    <link rel="canonical" href={new URL(url, Astro.site)} />
+    <link rel="alternate" hreflang={lang} href={new URL(url, Astro.site)} />
+    <link rel="alternate" hreflang={english ? 'zh-CN' : 'en'} href={new URL(alt, Astro.site)} />
+    <script is:inline>
+      try {
+        const mode = localStorage.getItem('shunhua.docs.theme')
+        if (mode === 'dark' || mode === 'light') document.documentElement.dataset.theme = mode
+      } catch {}
+      document.documentElement.dataset.theme ??= matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+    </script>
+  </head>
+  <body>
+    <a href="#main" class="skip">
+      {english ? 'Skip to content' : '跳到正文'}
+    </a>
+    <Header {root} {english} {alt} />
+    <div class="frame">
+      <Sidebar {sidebar} {english} {id} />
+      <main id="main">
+        <article class:list={{ home }}>
+          {home && <Gateway />}
+          <div class="chapter">{parents.join('  /  ')}</div>
+          <h1 id="overview">{title}</h1>
+          <div class="prose" set:html={html} />
+        </article>
+        <nav class="pagination" aria-label={english ? 'More articles' : '相邻文章'}>
+          {prev && (
+            <a href={prev.url}>
+              <ArrowLeft size={17} />
+              {prev.label}
+            </a>
+          )}
+          {next && (
+            <a class="next" href={next.url}>
+              {next.label}
+              <ArrowRight size={17} />
+            </a>
+          )}
+        </nav>
+      </main>
+      <Outline {site} {page} {headings} {title} />
+    </div>
+    <script src="../reader.ts"></script>
+  </body>
+</html>

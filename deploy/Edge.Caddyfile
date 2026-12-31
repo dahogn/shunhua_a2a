@@ -1,0 +1,17 @@
+# 在部署主机的独立 Caddy 上使用，站点和上游均可通过环境变量覆盖。
+# 默认由 Caddy 为两个域名管理证书。内网证书按企业策略配置在此入口。
+(edge) {
+	request_header -Forwarded
+	request_header -X-Real-IP
+	request_header -X-Forwarded-*
+}
+
+{$SHUNHUA_SITE:agents.example.com} {
+	import edge
+	reverse_proxy {$SHUNHUA_HTTP_UPSTREAM:127.0.0.1:8080}
+}
+
+{$SHUNHUA_GRPC_SITE:grpc.example.com} {
+	import edge
+	reverse_proxy h2c://{$SHUNHUA_GRPC_UPSTREAM:127.0.0.1:50052}
+}

@@ -1,0 +1,40 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right'
+import Languages from '@lucide/astro/icons/languages'
+import Sun from '@lucide/astro/icons/sun'
+import Moon from '@lucide/astro/icons/moon'
+import Search from './Search.astro'
+
+const { root, english, alt } = Astro.props
+---
+
+<header>
+  <div class="bar">
+    <a class="brand" href={root}>
+      <img src="/docs/mark.svg" alt="" width="31" height="31" />
+      Shunhua <span>{english ? 'Docs' : '文档'}</span>
+    </a>
+    <div class="search-wrap">
+      <Search {root} {english} />
+    </div>
+    <nav aria-label={english ? 'Site' : '站点'}>
+      <a href={root + 'reference/gateway/'}>{english ? 'API reference' : 'API 参考'}</a>
+      <a href="/">
+        {english ? 'Home' : '返回官网'}
+        <ArrowUpRight size={15} />
+      </a>
+      <a id="language" href={alt} lang={english ? 'zh-CN' : 'en'}>
+        <Languages size={17} />
+        {english ? '简体中文' : 'English'}
+      </a>
+      <button type="button" id="theme" aria-label={english ? 'Toggle dark mode' : '切换深色模式'}>
+        <Sun size={18} class="sun" />
+        <Moon size={17} class="moon" />
+      </button>
+      <a class="workspace" href="/workspace">
+        {english ? 'Workspace' : '进入工作空间'}
+        <ArrowUpRight size={15} />
+      </a>
+    </nav>
+  </div>
+</header>

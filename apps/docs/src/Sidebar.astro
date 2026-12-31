@@ -1,0 +1,63 @@
+---
+import Chevron from '@lucide/astro/icons/chevron-down'
+import Compass from '@lucide/astro/icons/compass'
+import Rocket from '@lucide/astro/icons/rocket'
+import Network from '@lucide/astro/icons/network'
+import Users from '@lucide/astro/icons/users'
+import Key from '@lucide/astro/icons/key-round'
+import Scan from '@lucide/astro/icons/scan-search'
+import Waypoints from '@lucide/astro/icons/waypoints'
+import File from '@lucide/astro/icons/file-text'
+import Book from '@lucide/astro/icons/book-open'
+import Server from '@lucide/astro/icons/server'
+import Braces from '@lucide/astro/icons/braces'
+
+const { sidebar, id, english } = Astro.props
+const icons = {
+  index: Compass,
+  quickstart: Rocket,
+  'concepts/architecture': Network,
+  'platform/spaces': Users,
+  'platform/identity': Key,
+  'platform/discover': Scan,
+  'platform/observe': Waypoints,
+  concepts: Braces,
+  reference: Braces,
+  examples: Book,
+  deployment: Server,
+}
+---
+
+<nav class="sidebar" aria-label={english ? 'Documentation' : '文档导航'}>
+  {sidebar.map((section) => (
+    <details open>
+      <summary>
+        {section.label}
+        <Chevron size={15} />
+      </summary>
+      {section.items.map((item) => {
+        if (item.items)
+          return (
+            <details class="subgroup" open>
+              <summary>
+                {item.label}
+                <Chevron size={14} />
+              </summary>
+              {item.items.map((link) => (
+                <a href={link.url} aria-current={id === link.id ? 'page' : undefined}>
+                  {link.label}
+                </a>
+              ))}
+            </details>
+          )
+        const Icon = icons[item.id] ?? icons[item.id.split('/')[0]] ?? File
+        return (
+          <a href={item.url} aria-current={id === item.id ? 'page' : undefined}>
+            <Icon size={16} />
+            {item.label}
+          </a>
+        )
+      })}
+    </details>
+  ))}
+</nav>

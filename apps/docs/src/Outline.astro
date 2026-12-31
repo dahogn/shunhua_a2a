@@ -1,0 +1,56 @@
+---
+import Copy from '@lucide/astro/icons/copy'
+import Download from '@lucide/astro/icons/download'
+import FileText from '@lucide/astro/icons/file-text'
+import List from '@lucide/astro/icons/list'
+import Sparkles from '@lucide/astro/icons/sparkles'
+import AlignLeft from '@lucide/astro/icons/text-align-start'
+
+const { site, page, headings, title } = Astro.props
+const { english, index, root } = site
+const { id, goal } = page
+const raw = root + 'raw/' + id + '.md'
+const label = english ? 'On this page' : '本页目录'
+---
+
+<aside>
+  <nav class="outline" aria-label={label}>
+    <strong>
+      <AlignLeft size={16} />
+      {label}
+    </strong>
+    <a href="#overview" aria-current="location">
+      {title}
+    </a>
+    {headings.map(({ level, id, text }) => (
+      <a class:list={{ indent: level === 3 }} href={'#' + id}>
+        {text}
+      </a>
+    ))}
+  </nav>
+  <div class="actions">
+    {id === 'guides/starter' && (
+      <a href="/starter/agent.mjs" download="agent.mjs">
+        <Download size={16} />
+        {english ? 'Download template' : '下载模板'}
+      </a>
+    )}
+    <button id="prompt" type="button" data-goal={goal}>
+      <Sparkles size={16} />
+      {english ? 'Copy for AI' : '复制给 AI'}
+    </button>
+    <button id="copy" type="button">
+      <Copy size={16} />
+      {english ? 'Copy Markdown' : '复制原文'}
+    </button>
+    <a id="raw" href={raw}>
+      <FileText size={16} />
+      {english ? 'View Markdown' : 'Markdown 原文'}
+    </a>
+    <a id="ai-index" href={index}>
+      <List size={16} />
+      {english ? 'AI index' : 'AI 索引'}
+    </a>
+  </div>
+</aside>
+<div role="status" id="notice"></div>

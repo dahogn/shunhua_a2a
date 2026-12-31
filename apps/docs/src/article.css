@@ -1,0 +1,238 @@
+article {
+  position: relative;
+  --diagram-bg: var(--tint);
+  --diagram-ink: var(--ink);
+  --diagram-accent: var(--accent);
+}
+.chapter {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+h1,
+h2,
+h3,
+h4 {
+  color: var(--ink);
+  line-height: 1.32;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 35px;
+  margin: 12px 0 21px;
+}
+h2 {
+  font-size: 24px;
+  margin: 1.8em 0 0.8em;
+}
+h3 {
+  font-size: 19px;
+  margin: 1.8em 0 0.8em;
+}
+.prose {
+  color: var(--body);
+  line-height: 1.86;
+  overflow-wrap: anywhere;
+}
+.prose p,
+.prose ol,
+.prose ul {
+  margin: 1em 0;
+}
+.prose li {
+  margin: 0.45em 0;
+}
+.prose ol,
+.prose ul {
+  padding-inline-start: 1.5em;
+}
+.prose strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.prose a {
+  color: var(--accent);
+}
+.prose a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.prose blockquote {
+  padding: 1px 20px;
+  margin: 24px 0;
+  background: var(--accent-soft);
+  border-radius: 0 10px 10px 0;
+  border-left: 3px solid var(--accent);
+}
+.prose img,
+.diagram,
+.code-block,
+.table-wrap {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 22px 0;
+  max-width: 100%;
+  height: auto;
+}
+.diagram,
+.table-wrap {
+  overflow: auto;
+}
+.diagram {
+  background: var(--tint);
+  padding: 12px;
+}
+.diagram > svg {
+  --line: color-mix(in srgb, var(--accent) 65%, var(--muted));
+  --border: color-mix(in srgb, var(--muted) 54%, var(--surface));
+}
+.diagram > svg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  margin: auto;
+}
+table {
+  border-collapse: collapse;
+  font-size: 0.91rem;
+  width: 100%;
+  line-height: 1.7;
+  overflow-wrap: normal;
+}
+td,
+th {
+  text-align: left;
+  padding: 12px 16px;
+}
+td {
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  color: var(--ink);
+  background: var(--tint);
+  font-weight: 600;
+}
+th:first-child,
+td:first-child {
+  min-width: 7em;
+}
+.prose :not(pre) > code {
+  font-size: 0.89em;
+  padding: 0.11em 0.32em;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.code-block {
+  position: relative;
+  background: var(--tint);
+  padding-right: 46px;
+}
+pre,
+code {
+  font-family: 'Cascadia Code', Consolas, monospace;
+}
+.shiki {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-x: auto;
+  padding: 18px 4px 18px 20px;
+  border-radius: inherit;
+  background: transparent !important;
+}
+[data-theme='dark'] .shiki,
+[data-theme='dark'] .shiki span {
+  color: var(--shiki-dark) !important;
+}
+.copy-code {
+  padding: 7px;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.copy-code svg {
+  display: block;
+}
+.copy-code:hover {
+  color: var(--accent);
+}
+.gateway {
+  position: absolute;
+  right: -3%;
+  top: -6px;
+  width: 46%;
+  color: #478af7;
+  pointer-events: none;
+}
+.home h1 {
+  font-size: clamp(32px, 2.8vw, 41px);
+  margin-bottom: 14px;
+}
+.home .prose > p:first-child {
+  width: 56%;
+  font-size: 16px;
+  margin: 0;
+  text-wrap: pretty;
+}
+.home .prose > p:nth-child(2) {
+  display: flex;
+  gap: 12px;
+  margin: 24px 0 46px;
+}
+.home .prose > p:nth-child(2) a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px #00000009;
+}
+.home .prose > p:nth-child(2) a:first-child {
+  color: white;
+  background: #1763ec;
+  border-color: #1763ec;
+}
+.home .prose > p:nth-child(2) a:first-child::after {
+  content: '→';
+  margin-left: 10px;
+}
+.home .prose > p:nth-child(2) a:hover {
+  text-decoration: none;
+  filter: brightness(0.94);
+}
+.home td:first-child {
+  width: 29%;
+  color: var(--ink);
+  font-weight: 500;
+}
+.home h2 {
+  font-size: 23px;
+}
+.home tr:hover {
+  background: var(--tint);
+}
+.home .table-wrap {
+  margin-top: 18px;
+}
+.home td,
+.home th {
+  padding: 13px 19px;
+  vertical-align: middle;
+}
+.home td a {
+  display: inline-block;
+}

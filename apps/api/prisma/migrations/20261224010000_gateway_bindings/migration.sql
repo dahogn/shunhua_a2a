@@ -1,0 +1,7 @@
+ALTER TABLE "Invocation"
+  ADD COLUMN "clientBinding" TEXT NOT NULL DEFAULT 'JSONRPC',
+  ADD COLUMN "upstreamBinding" TEXT NOT NULL DEFAULT 'JSONRPC';
+
+ALTER TABLE "Invocation"
+  ALTER COLUMN "clientBinding" DROP DEFAULT,
+  ALTER COLUMN "upstreamBinding" DROP DEFAULT;

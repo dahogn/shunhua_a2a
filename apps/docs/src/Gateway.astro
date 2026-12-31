@@ -1,0 +1,94 @@
+---
+import Bot from '@lucide/astro/icons/bot'
+import Database from '@lucide/astro/icons/database'
+import Terminal from '@lucide/astro/icons/terminal'
+import Box from '@lucide/astro/icons/box'
+const nodes = [
+  { x: 58, y: 84, Icon: Terminal },
+  { x: 122, y: 193, Icon: Bot },
+  { x: 273, y: 54, Icon: Database },
+  { x: 324, y: 155, Icon: Box },
+]
+---
+
+<svg class="gateway" viewBox="0 0 380 248" fill="none" aria-hidden="true">
+  <defs>
+    <pattern id="mesh" width="42" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0 42 24M42 0 0 24" stroke="currentColor" opacity=".17" stroke-width=".7" />
+      <circle cx="21" cy="12" r="1.1" fill="currentColor" opacity=".4" />
+    </pattern>
+    <radialGradient id="fade">
+      <stop offset=".42" stop-color="white" />
+      <stop offset="1" stop-color="white" stop-opacity="0" />
+    </radialGradient>
+    <mask id="edge">
+      <ellipse cx="190" cy="124" rx="192" ry="124" fill="url(#fade)" />
+    </mask>
+    <linearGradient id="lid" x2=".92" y2="1">
+      <stop stop-color="#77b5ff" />
+      <stop offset=".51" stop-color="#367dfa" />
+      <stop offset="1" stop-color="#0446db" />
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#659cff" />
+      <stop offset=".51" stop-color="#2068fc" />
+      <stop offset="1" stop-color="#073cbc" />
+    </linearGradient>
+    <path
+      id="plate"
+      d="m-58 -5 49 -28q9 -5 18 0l49 28q9 5 0 10L9 33q-9 5 -18 0L-58 5q-9 -5 0 -10Z"
+    />
+    <g id="layer">
+      <use href="#plate" fill="currentColor" fill-opacity=".2" stroke="currentColor" y="5" />
+      <use href="#plate" fill="var(--surface)" fill-opacity=".72" stroke="currentColor" />
+    </g>
+  </defs>
+  <path fill="url(#mesh)" mask="url(#edge)" d="M0 0h380v248H0z" />
+  <g stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+    <path d="m58 84 45 26 35 -20 61 36 45 -26 -26 -15 55 -31M122 193l-40 -23 65 -38M224 145l33 19 33 -19 34 10" />
+    <path
+      d="m16 152 61 -35 75 43m147 -115 38 22 -78 45M166 93l-51 -30 59 -34m8 125 79 45 90 -52"
+      stroke-dasharray="4 5"
+      opacity=".62"
+    />
+    {[
+      [103, 110],
+      [257, 164],
+      [218, 85],
+      [82, 170],
+      [337, 67],
+      [115, 63],
+      [261, 199],
+    ].map(([x, y]) => (
+      <circle cx={x} cy={y} r="3.1" fill="var(--surface)" />
+    ))}
+  </g>
+  <g transform="translate(188 96)">
+    <use href="#layer" y="44" opacity=".45" />
+    <use href="#layer" y="29" opacity=".7" />
+    <use href="#layer" y="14" />
+    <path fill="url(#rim)" d="M-62.5 0v10q0 3 4.5 5L-9 43q9 5 18 0l49 -28q4.5 -2 4.5 -5V0Z" />
+    <use href="#plate" fill="url(#lid)" stroke="#94c4ff" stroke-width="1.2" />
+    <g transform="matrix(.42 .24 -.42 .24 0 -24)" fill="white">
+      <path id="wing" d="M5 55C-3 29 17 6 47 6H96L76 28H49C29 28 15 39 5 55Z" />
+      <path d="M10 65C20 45 35 35 54 35H90C80 55 65 65 46 65Z" />
+      <use href="#wing" transform="rotate(180 50 50)" />
+    </g>
+  </g>
+  {nodes.map(({ x, y, Icon }) => (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x="-19" y="-17" width="38" height="38" rx="11" fill="currentColor" opacity=".15" />
+      <rect
+        x="-19"
+        y="-21"
+        width="38"
+        height="38"
+        rx="11"
+        stroke="currentColor"
+        stroke-opacity=".56"
+        fill="var(--surface)"
+      />
+      <Icon x="-10" y="-12" size={20} stroke-width={1.7} />
+    </g>
+  ))}
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "@shunhua/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./messages": "./dist/messages.js",
+    "./interfaces": "./dist/interfaces.js"
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@shunhua/a2a": "workspace:*",
+    "zod": "^4.3.6"
+  }
+}

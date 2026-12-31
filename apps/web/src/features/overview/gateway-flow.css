@@ -1,0 +1,252 @@
+#gateway {
+  width: min(1080px, 92%);
+  margin: auto;
+  border-radius: 24px;
+  box-shadow:
+    0 22px 60px -18px #13204426,
+    0 0 0 1px #162b4d12;
+}
+.sh-diagram {
+  position: relative;
+  padding: 36px 8% 28px;
+  text-align: center;
+  background:
+    radial-gradient(#ffffffac 1px, transparent 1.1px) center/17px 17px,
+    radial-gradient(ellipse at 10% 110%, #a5f4ee, transparent 60%),
+    radial-gradient(ellipse at 95% 110%, #e5c8ff, transparent 58%),
+    linear-gradient(150deg, #eaf6ff, #b6d6ff);
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.sh-diagram h2 {
+  font-size: clamp(20px, 2.15vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.sh-path {
+  display: grid;
+  grid-template-columns: 1fr 0.9fr 1fr 0.9fr 1fr;
+  align-items: center;
+  margin: 34px 0 26px;
+}
+.sh-path > div:not(.sh-wire) {
+  display: grid;
+  justify-items: center;
+  padding: 18px 0;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px -9px #21335b38;
+  font-size: 18px;
+  font-weight: 600;
+  background: white;
+}
+.sh-path small {
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+.sh-path :is(svg, .sh-mark) {
+  margin-bottom: 10px;
+  width: 30px;
+  height: 30px;
+}
+.sh-path > div.sh-hub {
+  color: white;
+  background: #145ee9;
+}
+.sh-hub .sh-mark {
+  filter: brightness(0) invert(1);
+}
+.sh-wire {
+  position: relative;
+  color: #ffffffc9;
+  height: 2px;
+  background: currentColor;
+}
+.sh-wire[data-active='true'] {
+  color: #145ee9;
+}
+.sh-wire[data-reverse='true'] {
+  transform: rotate(180deg);
+}
+.sh-wire::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.sh-wire i {
+  display: block;
+  width: 100%;
+  transform: translateX(50%);
+}
+.sh-wire i::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 5px #1663f42e;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sh-diagram[data-playing='true'] .sh-wire i {
+    animation: sh-transfer 1.45s ease-in-out 3;
+  }
+  .sh-diagram[data-playing='true'] .sh-wire[data-reverse='true'] i {
+    animation-duration: 1.8s;
+    animation-iteration-count: 1;
+  }
+  .sh-diagram[data-playing='true'] .sh-wire[data-reverse='true']:nth-child(2) i {
+    animation-delay: 1.8s;
+    animation-fill-mode: backwards;
+  }
+  @keyframes sh-transfer {
+    from {
+      transform: translateX(0);
+      opacity: 0;
+    }
+    20%,
+    80% {
+      opacity: 1;
+    }
+    to {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+}
+.sh-diagram code {
+  display: block;
+  padding-inline: 32px;
+  font-size: 14px;
+  color: #1c334d;
+  overflow-wrap: anywhere;
+}
+.sh-flow-toggle {
+  position: absolute;
+  right: 16px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffffc4;
+}
+.sh-flow-toggle:hover {
+  background: white;
+}
+.sh-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.sh-steps button {
+  padding: 22px 0;
+  border-bottom: 2px solid #eee;
+  font-weight: 550;
+}
+.sh-steps span {
+  font-size: 13px;
+  margin-right: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.sh-steps button:is(:hover, [aria-pressed='true']) {
+  color: #105de3;
+  border-color: currentColor;
+}
+.sh-explain {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 5%;
+  color: #454545;
+  line-height: 1.8;
+}
+.sh-explain a,
+.sh-credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #105de3;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.sh-explain a:hover,
+.sh-credit a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1080px) {
+  .sh-explain p {
+    min-height: 2lh;
+  }
+}
+@media (max-width: 700px) {
+  .sh-diagram {
+    padding: 24px 4%;
+  }
+  .sh-diagram h2 {
+    font-size: clamp(16px, 4.7vw, 22px);
+  }
+  .sh-path {
+    grid-template-columns: 1fr 0.33fr 1fr 0.33fr 1fr;
+    margin: 24px 0 18px;
+  }
+  .sh-path > div:not(.sh-wire) {
+    font-size: clamp(11px, 3.3vw, 16px);
+    border-radius: 10px;
+    padding: 13px 0;
+  }
+  .sh-path small {
+    font-size: 11px;
+  }
+  .sh-path :is(svg, .sh-mark) {
+    width: 22px;
+    height: 22px;
+  }
+  .sh-wire i::before {
+    width: 6px;
+    height: 6px;
+    left: -3px;
+    top: -2px;
+  }
+  .sh-diagram code {
+    font-size: clamp(10px, 2.8vw, 13px);
+  }
+  .sh-flow-toggle {
+    right: 8px;
+    bottom: 14px;
+  }
+  .sh-steps span {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 11px;
+  }
+  .sh-steps button {
+    font-size: 14px;
+    padding: 14px 0;
+  }
+  .sh-explain {
+    display: grid;
+    gap: 12px;
+    font-size: 14px;
+    padding-block: 18px;
+  }
+}
+@media (max-width: 425px) {
+  .sh-explain p {
+    min-height: 3lh;
+  }
+  .sh-diagram code {
+    padding-left: 0;
+  }
+}

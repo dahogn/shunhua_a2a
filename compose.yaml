@@ -1,0 +1,89 @@
+include:
+  - path: lab/compose.yaml
+    project_directory: .
+services:
+  api:
+    restart: unless-stopped
+    image: shunhua:local
+    build:
+      context: .
+      args:
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://127.0.0.1:8080}
+    command: sh -c "cd apps/api && node node_modules/prisma/build/index.js migrate deploy && node dist/main.js"
+    environment:
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://127.0.0.1:8080}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      API_KEY_MASTER: ${API_KEY_MASTER:-}
+      HOST: 0.0.0.0
+      GRPC_PORT: '50052'
+      TRUSTED_SMTP_SERVERS: ${TRUSTED_SMTP_SERVERS:-}
+      GRPC_PUBLIC_URL: ${GRPC_PUBLIC_URL:-}
+      GATEWAY_CALLER_RPS: ${GATEWAY_CALLER_RPS:-}
+      GATEWAY_TARGET_RPS: ${GATEWAY_TARGET_RPS:-}
+      GATEWAY_CALLER_CONCURRENCY: ${GATEWAY_CALLER_CONCURRENCY:-}
+      GATEWAY_TARGET_CONCURRENCY: ${GATEWAY_TARGET_CONCURRENCY:-}
+      GATEWAY_CONNECT_TIMEOUT_MS: ${GATEWAY_CONNECT_TIMEOUT_MS:-}
+      GATEWAY_FIRST_FRAME_TIMEOUT_MS: ${GATEWAY_FIRST_FRAME_TIMEOUT_MS:-}
+      GATEWAY_IDLE_TIMEOUT_MS: ${GATEWAY_IDLE_TIMEOUT_MS:-}
+      GATEWAY_TOTAL_TIMEOUT_MS: ${GATEWAY_TOTAL_TIMEOUT_MS:-}
+      GATEWAY_CONNECTION_IDLE_MS: ${GATEWAY_CONNECTION_IDLE_MS:-}
+      GATEWAY_CHAIN_MAX_DEPTH: ${GATEWAY_CHAIN_MAX_DEPTH:-}
+      GATEWAY_CHAIN_MAX_CALLS: ${GATEWAY_CHAIN_MAX_CALLS:-}
+      TRUSTED_AGENT_LOOPBACK_HOSTS: ''
+      TRUSTED_AGENT_RPC_URLS: ${TRUSTED_AGENT_RPC_URLS:-}
+      TRUSTED_AGENT_CARD_URLS: ${TRUSTED_AGENT_CARD_URLS:-}
+      TRUSTED_OAUTH_TOKEN_URLS: ${TRUSTED_OAUTH_TOKEN_URLS:-}
+      DATABASE_URL: postgresql://shunhua:${POSTGRES_PASSWORD:-shunhua_local}@db:5432/shunhua
+    ports:
+      - '127.0.0.1:50052:50052'
+    volumes:
+      - ./apps/api/.env.keys:/workspace/apps/api/.env.keys
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  web:
+    restart: unless-stopped
+    image: shunhua:local
+    pull_policy: never
+    command: node apps/web/node_modules/vite/bin/vite.js preview apps/web --host 0.0.0.0 --configLoader native
+    environment:
+      API_ORIGIN: http://api:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8080:4173'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4173/api/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  db:
+    restart: unless-stopped
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_USER: shunhua
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shunhua_local}
+      POSTGRES_DB: shunhua
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U shunhua -d shunhua']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  data:

@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+lab/package-lock.json
+**/.env.keys/
+*.md
+**/dist/
+**/.astro/
+**/generated/
+test-results/
+/tmp/
+/output/
+/playwright-report/
+/lab/results/
+**/.vite/

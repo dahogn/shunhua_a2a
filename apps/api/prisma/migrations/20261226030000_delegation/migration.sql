@@ -1,0 +1,1 @@
+ALTER TABLE "Invocation" ADD COLUMN "delegatedCalls" INTEGER NOT NULL DEFAULT 0;

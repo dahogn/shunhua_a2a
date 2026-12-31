@@ -1,0 +1,222 @@
+---
+import Search from '@lucide/astro/icons/search'
+import CornerDownLeft from '@lucide/astro/icons/corner-down-left'
+
+const { english, root } = Astro.props
+const label = english ? 'Search docs' : '搜索文档'
+---
+
+<button
+  id="open-search"
+  type="button"
+  aria-label={label}
+  aria-haspopup="dialog"
+  aria-keyshortcuts="Control+k Meta+k"
+>
+  <Search size={16} aria-hidden="true" />
+  {label}
+  <kbd>Ctrl K</kbd>
+</button>
+
+<dialog id="docs-search" closedby="any" aria-label={label} data-index={root + 'search.json'}>
+  <search>
+    <label for="docs-query">
+      <Search size={20} aria-hidden="true" />
+    </label>
+    <input id="docs-query" type="search" aria-label={label} placeholder={label} autofocus />
+    <form method="dialog">
+      <button aria-label={english ? 'Close search' : '关闭搜索'}>
+        <kbd>Esc</kbd>
+      </button>
+    </form>
+  </search>
+  <p role="status"></p>
+  <ul></ul>
+  <template>
+    <li>
+      <a>
+        <span>
+          <strong></strong>
+          <small></small>
+        </span>
+        <CornerDownLeft size={16} aria-hidden="true" />
+      </a>
+    </li>
+  </template>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#docs-search')!
+  const input = dialog.querySelector('input')!
+  const status = dialog.querySelector('p')!
+  const english = document.documentElement.lang.startsWith('en')
+  let loaded: Promise<void> | undefined
+
+  async function load() {
+    status.textContent = english ? 'Loading…' : '加载中…'
+    const [search, response] = await Promise.all([
+      import('./search.js'),
+      fetch(dialog.dataset.index!),
+    ])
+    if (!response.ok) throw new Error()
+    await search.setup(dialog, await response.json(), english)
+  }
+
+  function openSearch() {
+    dialog.showModal()
+    input.select()
+    loaded ??= load().catch(() => {
+      loaded = undefined
+      status.textContent = english ? 'Reopen search to retry.' : '加载失败，请重新打开搜索。'
+    })
+  }
+
+  document.querySelector('#open-search')!.addEventListener('click', openSearch)
+  input.addEventListener('keydown', async (event) => {
+    if (event.isComposing || event.key !== 'Enter') return
+    const query = input.value
+    await loaded
+    if (dialog.open && input.value === query)
+      dialog.querySelector<HTMLAnchorElement>('a[aria-current]')?.click()
+  })
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault()
+      openSearch()
+    }
+  })
+</script>
+
+<style>
+  #open-search,
+  search,
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  #open-search {
+    width: 100%;
+    height: 36px;
+    padding-inline: 0.7rem 0.45rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    background: var(--tint);
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+  }
+  #open-search:hover,
+  form button:hover {
+    color: var(--ink);
+    border-color: var(--muted);
+  }
+  kbd {
+    margin-inline-start: auto;
+    padding-inline: 0.3rem;
+    font: 500 0.72rem/1.65 system-ui;
+    border-radius: 0.3rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  dialog {
+    width: min(38rem, 90vw);
+    max-height: 76vh;
+    margin: 14vh auto auto;
+    padding: 0;
+    font-size: 0.925rem;
+    line-height: 1.5;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    box-shadow: 0 24px 80px #02061735;
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: #0f172a55;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  search {
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+  }
+  search:has(input:focus-visible) {
+    border-color: var(--accent);
+  }
+  label {
+    display: flex;
+    color: var(--accent);
+  }
+  input {
+    flex: 1;
+    color: var(--ink);
+    background: transparent;
+    font: inherit;
+    font-size: 1rem;
+    border: none;
+  }
+  search:has(input:focus-visible) input {
+    outline: none;
+  }
+  form button {
+    background: transparent;
+    padding: 0;
+    min-height: 1.75rem;
+    color: inherit;
+    border: none;
+  }
+  form kbd {
+    display: block;
+    padding: 0.12rem 0.38rem;
+    background: var(--tint);
+  }
+  p {
+    margin: 0;
+    padding: 0.9rem 1.2rem;
+    white-space: pre;
+    font-size: 0.8rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    max-height: 52vh;
+    padding: 0 0.6rem 0.6rem;
+    overflow-y: auto;
+  }
+  ul:empty {
+    display: none;
+  }
+  a {
+    padding: 0.62rem;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  a:hover {
+    background: var(--tint);
+  }
+  a[aria-current] {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  a:not([aria-current]) :global(svg) {
+    visibility: hidden;
+  }
+  a span {
+    min-width: 0;
+    flex: 1;
+  }
+  strong,
+  small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  small {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+</style>

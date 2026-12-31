@@ -1,0 +1,14 @@
+:4173 {
+	@docs path /docs /docs/* /llms.txt
+	handle @docs {
+		root * /srv
+		encode zstd gzip
+		file_server
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}

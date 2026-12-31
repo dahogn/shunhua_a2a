@@ -1,0 +1,394 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum SpaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id                 String        @id
+  name               String
+  email              String        @unique
+  emailVerified      Boolean       @default(false)
+  image              String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  role               UserRole      @default(USER)
+  disabled           Boolean       @default(false)
+  disabledUntil      DateTime?
+  disabledReason     String?
+  departedAt         DateTime?
+  lastLoginAt        DateTime?
+  mustChangePassword Boolean       @default(false)
+  studentNo          String?
+  department         String?
+  affiliation        String?
+  identityType       String?
+  note               String?
+  accounts           Account[]
+  sessions           Session[]
+  memberships        SpaceMember[]
+  agents             Agent[]
+  invitations        Invitation[]
+  joinRequests       SpaceJoinRequest[]
+
+  @@index([createdAt, id])
+  @@index([lastLoginAt])
+  @@index([disabledUntil])
+}
+
+model AdminLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  actorId   String
+  targetId  String?
+  action    String
+  detail    String?
+  reason    String?
+
+  @@index([createdAt])
+  @@index([targetId, createdAt])
+}
+
+model LoginLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String?
+  email     String
+  success   Boolean
+  ipAddress String?
+  userAgent String?
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model MailSettings {
+  id             String  @id @default("platform")
+  host           String
+  port           Int
+  secure         Boolean
+  username       String
+  passwordCipher String?
+  senderEmail    String
+  senderName     String
+  revision       String
+}
+
+model RegistrationPolicy {
+  id              String   @id @default("platform")
+  mode            String   @default("OPEN")
+  domains         String[] @default([])
+  requireVerified Boolean  @default(false)
+}
+
+model RegistrationInvite {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Space {
+  id          String        @id @default(cuid())
+  name        String
+  listed      Boolean       @default(true)
+  description String        @default("")
+  listingRevision Int       @default(0)
+  createdAt   DateTime      @default(now())
+  accessRevision Int        @default(0)
+  retentionSeconds Int?
+  rules       ServiceRule[]
+  members     SpaceMember[]
+  agents      Agent[]
+  invitations Invitation[]
+  joinRequests SpaceJoinRequest[]
+  invocations Invocation[]
+  changes     AgentChange[]
+
+  @@index([listed, createdAt, id])
+}
+
+// 服务删除后仍需对历史调用执行相同的观测规则。
+model ServiceRule {
+  spaceId  String
+  space    Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  targetId String
+  caller   String
+  discover Boolean
+  invoke   Boolean
+  observe  Boolean
+  readBody Boolean
+
+  @@id([spaceId, targetId, caller])
+  @@index([spaceId, caller])
+}
+
+model SpaceMember {
+  conversations PlaygroundConversation[]
+  spaceId       String
+  userId        String
+  role          SpaceRole                @default(MEMBER)
+  joinedAt      DateTime                 @default(now())
+  keyHash       String?                  @unique
+  keyPrefix     String?
+  keyCipher     String?
+  keyCreatedAt  DateTime?
+  keyUsedAt     DateTime?
+  keyExpiresAt  DateTime?
+  keyRevokedAt  DateTime?
+  space         Space                    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user          User                     @relation(fields: [userId], references: [id])
+
+  @@id([spaceId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id        String   @id @default(cuid())
+  spaceId   String
+  userId    String
+  createdAt DateTime @default(now())
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, userId])
+  @@index([userId])
+}
+
+model SpaceJoinRequest {
+  id        String   @id @default(cuid())
+  spaceId   String
+  userId    String
+  note      String   @default("")
+  rejected  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, userId])
+  @@index([userId])
+  @@index([spaceId, rejected, createdAt])
+}
+
+model Agent {
+  conversations  PlaygroundConversation[]
+  id             String                   @id @default(uuid())
+  spaceId        String
+  space          Space                    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  managerId      String?
+  manager        User?                    @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  client         Boolean                  @default(false)
+  suspended      Boolean                  @default(false)
+  name           String
+  description    String
+  keyHash        String?                  @unique
+  keyPrefix      String?
+  keyCipher      String?
+  keyCreatedAt   DateTime?
+  keyUsedAt      DateTime?
+  keyExpiresAt   DateTime?
+  keyRevokedAt   DateTime?
+  activeAt       DateTime?
+  cardUrl        String?
+  connectorHash  String?                  @unique
+  upstreamCipher String?
+  cardAuthenticated Boolean                  @default(false) @map("cardBearer")
+  restrictedSkills  String[]                 @default([])
+  extendedUrl    String?
+  card           Json?
+  inputForms     Json                     @default("[]")
+  search         String                   @default("")
+  disabled       Boolean                  @default(false)
+  syncedAt       DateTime?
+  snapshotId     String?
+  lastChangeId   String?
+  createdAt      DateTime                 @default(now())
+  bindings       GatewayBinding[]
+
+  // 直连卡片在空间内唯一。不同机器的回环 URL 可以相同，由 PostgreSQL 部分索引区分。
+  @@index([spaceId, managerId])
+}
+
+// 与历史调用采用同一空间边界。仅存结构化差异，不保存上游卡片或凭证副本。
+model AgentChange {
+  id             String   @id @default(cuid())
+  spaceId        String
+  space          Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  targetId       String
+  targetName     String
+  detectedAt     DateTime
+  syncedAt       DateTime?
+  supersededAt   DateTime?
+  kind           String
+  fingerprint    String
+  version        String
+  previousVersion String?
+  risky          Boolean
+  differences    Json
+  snapshot       Json?
+
+  @@index([spaceId, targetId, detectedAt])
+  @@index([spaceId, detectedAt])
+}
+
+model GatewayBinding {
+  targetId  String
+  target    Agent  @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  kind      String
+  remoteId  String
+  contextId String
+  spaceId   String
+  caller    String
+
+  @@id([targetId, kind, remoteId])
+  @@index([spaceId, caller, targetId, kind])
+}
+
+model PlaygroundConversation {
+  id           String       @id @default(cuid())
+  spaceId      String
+  userId       String
+  targetId     String
+  owner        SpaceMember  @relation(fields: [spaceId, userId], references: [spaceId, userId], onDelete: Cascade)
+  target       Agent        @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  title        String
+  titleExpiresAt DateTime?
+  contextId    String?
+  activeTaskId String?
+  taskState    String?
+  lastSendId   String
+  archived     Boolean      @default(false)
+  execution    String       @default("idle")
+  receiverId   String?
+  receiverOrigin String?
+  recoverAt    DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime
+  invocations  Invocation[]
+
+  @@index([spaceId, userId, targetId, updatedAt])
+  @@index([spaceId, userId, archived, updatedAt])
+  @@index([recoverAt])
+}
+
+model Invocation {
+  conversationId  String?
+  conversation    PlaygroundConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  parentInvocationId String?
+  parentInvocation Invocation? @relation("Delegation", fields: [parentInvocationId], references: [id], onDelete: SetNull)
+  childInvocations Invocation[] @relation("Delegation")
+  rootInvocationId String?
+  delegatedCalls  Int                     @default(0)
+  traceId         String?
+  spanId          String?
+  parentSpanId    String?
+  taskId          String?
+  contextId       String?
+  bodyRemoved     Boolean                 @default(false)
+  bodyExpiresAt   DateTime?
+  deadlineAt      DateTime?
+  forwardedAt     DateTime?
+  firstResponseAt DateTime?
+  rpcCode         Int?
+  id              String                  @id @default(cuid())
+  spaceId         String
+  space           Space                   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  caller          String
+  callerName      String
+  targetId        String
+  targetName      String
+  method          String
+  upstreamVersion String?
+  agentVersion    String?
+  snapshotId      String?
+  changeId        String?
+  clientBinding   String
+  upstreamBinding String
+  startedAt       DateTime                @default(now())
+  durationMs      Int?
+  status          String
+  taskState       String?
+  failure         String?
+  finishedAt      DateTime?
+  events          InvocationEvent[]
+
+  @@index([spaceId, startedAt])
+  @@index([spaceId, traceId, startedAt])
+  @@index([spaceId, targetId, caller, taskId, startedAt])
+  @@index([spaceId, finishedAt])
+  @@index([targetId, finishedAt])
+  @@index([conversationId, startedAt])
+  @@index([parentInvocationId, startedAt])
+}
+
+model InvocationEvent {
+  invocationId String
+  invocation   Invocation @relation(fields: [invocationId], references: [id], onDelete: Cascade)
+  sequence     Int
+  occurredAt   DateTime   @default(now())
+  direction    String
+  kinds        String[]
+  payload      Json
+
+  @@id([invocationId, sequence])
+}

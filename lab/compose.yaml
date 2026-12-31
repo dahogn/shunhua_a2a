@@ -1,0 +1,90 @@
+x-agent: &agent
+  profiles: [lab]
+  image: shunhua-lab:local
+  pull_policy: never
+  restart: unless-stopped
+  read_only: true
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  mem_limit: 384m
+  healthcheck:
+    test:
+      [
+        'CMD',
+        'node',
+        '-e',
+        "fetch('http://127.0.0.1:'+process.env.PORT+'/.well-known/agent-card.json').then(r=>process.exit(r.ok?0:1))",
+      ]
+    interval: 30s
+    start_interval: 2s
+    start_period: 20s
+    timeout: 5s
+    retries: 3
+x-budget: &budget
+  LAB_TIMEOUT_MS: ${LAB_TIMEOUT_MS:-240000}
+  LAB_MAX_CONCURRENT_TASKS: ${LAB_MAX_CONCURRENT_TASKS:-3}
+  LAB_MAX_MODEL_REQUESTS: ${LAB_MAX_MODEL_REQUESTS:-24}
+  LAB_DAILY_MODEL_REQUESTS: ${LAB_DAILY_MODEL_REQUESTS:-100}
+x-academic: &academic
+  <<: *budget
+  NODE_USE_ENV_PROXY: '1'
+  HTTPS_PROXY: ${LAB_HTTPS_PROXY:-}
+  NO_PROXY: api,127.0.0.1,localhost,api.deepseek.com
+services:
+  lab-report:
+    <<: *agent
+    build: ./lab
+    environment: { <<: *budget, ROLE: report, PORT: 43301 }
+    ports: ['127.0.0.1:43301:43301']
+    volumes:
+      - ./lab/.env.keys/report:/run/identity:ro
+      - ./lab/.env.keys/model:/run/model:ro
+      - report-tasks:/tasks
+  lab-search:
+    <<: *agent
+    environment: { <<: *academic, ROLE: search, PORT: 43302 }
+    ports: ['127.0.0.1:43302:43302']
+    volumes:
+      - ./lab/.env.keys/search:/run/identity:ro
+      - ./lab/.env.keys/model:/run/model:ro
+      - search-tasks:/tasks
+  lab-reader:
+    <<: *agent
+    environment: { <<: *academic, ROLE: reader, PORT: 43303 }
+    ports: ['127.0.0.1:43303:43303']
+    volumes:
+      - ./lab/.env.keys/reader:/run/identity:ro
+      - ./lab/.env.keys/model:/run/model:ro
+      - reader-tasks:/tasks
+  lab-data:
+    <<: *agent
+    environment: { <<: *budget, ROLE: data, PORT: 43304 }
+    ports: ['127.0.0.1:43304:43304']
+    volumes:
+      - ./lab/.env.keys/data:/run/identity:ro
+      - ./lab/.env.keys/model:/run/model:ro
+      - data-tasks:/tasks
+  lab-translate:
+    <<: *agent
+    environment: { <<: *budget, ROLE: translate, PORT: 43305 }
+    ports: ['127.0.0.1:43305:43305']
+    volumes:
+      - ./lab/.env.keys/translate:/run/identity:ro
+      - ./lab/.env.keys/model:/run/model:ro
+      - translate-tasks:/tasks
+  lab-review:
+    <<: *agent
+    environment: { <<: *academic, ROLE: review, PORT: 43306 }
+    ports: ['127.0.0.1:43306:43306']
+    volumes:
+      - ./lab/.env.keys/review:/run/identity:ro
+      - ./lab/.env.keys/model:/run/model:ro
+      - review-tasks:/tasks
+volumes:
+  report-tasks:
+  search-tasks:
+  reader-tasks:
+  data-tasks:
+  translate-tasks:
+  review-tasks:

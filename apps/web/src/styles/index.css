@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './theme.css';
+@import './loading.css';
+@source '../../node_modules/streamdown/dist';
+
+@custom-variant dark (&:is(.dark *));
+
+@layer components {
+  .sh-refresh {
+    @apply pointer-events-none bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100;
+  }
+  .sh-refresh:not(dialog *) {
+    @apply fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg shadow-sm;
+  }
+  body:has(dialog:modal .sh-refresh) .sh-refresh:not(dialog *) {
+    display: none;
+  }
+  .dark .sh-mark:not(.sh-overview *) {
+    filter: brightness(0) invert(1);
+  }
+  .field {
+    @apply w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base transition-colors placeholder:text-muted-foreground hover:border-muted-foreground/60 focus-visible:outline-2 focus-visible:outline-ring;
+  }
+  .input-schema {
+    fieldset {
+      @apply min-w-0 space-y-2;
+    }
+    .form-control {
+      @apply mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 focus-visible:outline-ring;
+    }
+    .control-label,
+    legend {
+      @apply font-medium;
+    }
+    .required {
+      @apply ml-1 text-destructive;
+    }
+    .field-description {
+      @apply text-xs text-muted-foreground;
+    }
+    .checkbox input {
+      @apply mr-2;
+    }
+    button {
+      @apply me-1 rounded-md border px-2 py-1 text-xs disabled:opacity-50;
+    }
+    button::after {
+      content: attr(title);
+    }
+  }
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  html {
+    @apply overflow-x-hidden;
+  }
+  body {
+    @apply min-h-svh w-full bg-background text-foreground;
+  }
+
+  /* Override Radix scroll locking for sticky headers */
+  body[data-scroll-locked] {
+    overflow: unset !important;
+  }
+
+  /* Cursor pointer for buttons */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Prevent focus zoom on mobile devices */
+  @media screen and (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}

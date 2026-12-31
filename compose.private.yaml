@@ -1,0 +1,65 @@
+name: shunhua-private
+services:
+  starter:
+    profiles: [starter]
+    image: ${COMPOSE_PROJECT_NAME}-starter:private
+    build: { context: ., target: starter }
+    restart: unless-stopped
+    environment:
+      SHU_HOST: 0.0.0.0
+      SHU_LANG: ${SHU_LANG:-zh-CN}
+      SHU_ORIGIN: http://starter:4400
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4400/.well-known/agent-card.json']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    extends: { file: compose.yaml, service: api }
+    image: ${COMPOSE_PROJECT_NAME}:private
+    build: { target: server }
+    environment:
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?请先初始化或恢复 .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?请恢复登录密钥}
+      API_KEY_MASTER: ${API_KEY_MASTER:?请恢复 API 主密钥}
+      GRPC_PUBLIC_URL: ${GRPC_PUBLIC_URL:?请设置 gRPC 地址}
+    volumes: !reset []
+    ports: !override ['127.0.0.1:${SHUNHUA_GRPC_PORT:-50052}:50052']
+  gateway:
+    image: ${COMPOSE_PROJECT_NAME}-gateway:private
+    build: deploy
+    restart: unless-stopped
+    environment:
+      SHUNHUA_TRUSTED_PROXIES: ${SHUNHUA_TRUSTED_PROXIES:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ['127.0.0.1:${SHUNHUA_WEB_PORT:-8080}:4173']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4173/api/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  web:
+    image: ${COMPOSE_PROJECT_NAME}-web:private
+    build:
+      context: .
+      target: console
+      args:
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4173/']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  db:
+    extends: { file: compose.yaml, service: db }
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请恢复数据库密码}
+    ports: !override ['127.0.0.1:${SHUNHUA_DB_PORT:-55432}:5432']
+volumes:
+  data:
